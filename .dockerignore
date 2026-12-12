@@ -1,15 +1,1 @@
-.git
-.agents
-.codex
-.aws
-AGENTS.md
-.env
-.env.*
-!.env.example
-projects
-backups
-__pycache__
-.venv
-state
-dist
-.task
+**

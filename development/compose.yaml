@@ -1,8 +1,9 @@
 name: python-workbench
 x-build: &build
-  context: .
+  context: ./development
   platforms: ["${WORKBENCH_PLATFORM:?Use ./dev or task commands to select the native platform}"]
   args:
+    WORKBENCH_VERSION: ${WORKBENCH_VERSION:?Use ./dev or task commands}
     PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3-slim-trixie}
     CADDY_IMAGE: ${CADDY_IMAGE:-caddy:2}
     NVIM_VERSION: ${NVIM_VERSION:-latest}
@@ -44,6 +45,8 @@ services:
     build:
       <<: *build
       target: prod
+      tags:
+        - python-workbench-dev:${WORKBENCH_VERSION:?Use ./dev or task commands}-${WORKBENCH_VARIANT:-core}-${WORKBENCH_ARCH:?Use ./dev or task commands}
       provenance: false
     volumes:
       - type: bind

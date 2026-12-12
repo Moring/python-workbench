@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+version=$(cat "$root/VERSION")
+uid=$(id -u); gid=$(id -g)
+fail() { printf '%s\n' "$*" >&2; exit 2; }
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail 'Invalid VERSION'
+image="python-workbench-deploy:$version"
+[[ $uid != 0 && $gid != 0 ]] || fail 'Use a non-root user and primary group.'
+case ${1:-} in build|shell|test) ;;
+  *) fail 'Usage: ./deploy build BASE@sha256:DIGEST | shell PROJECT_DIR [AUTH_DIR] | test PROJECT_DIR' ;;
+esac
+[[ -z ${DOCKER_HOST:-} ]] || fail 'Unset DOCKER_HOST; use a local engine context.'
+local_context=$(docker context show)
+local_endpoint=$(docker context inspect "$local_context" --format '{{.Endpoints.docker.Host}}')
+[[ $local_endpoint == unix://* ]] || fail 'The launcher requires a local Unix-socket Docker context.'
+case $1 in
+  build)
+    [[ $# == 2 ]] || fail 'Usage: ./deploy build debian:trixie-slim@sha256:DIGEST'
+    [[ $2 =~ ^(docker\.io/library/)?debian:trixie-slim@sha256:[a-f0-9]{64}$ ]] || fail 'Provide a reviewed official Debian base digest.'
+    docker build --pull --no-cache --build-arg "BASE_IMAGE=$2" \
+      --build-arg "DEPLOY_UID=$uid" --build-arg "DEPLOY_GID=$gid" \
+      --build-arg "WORKBENCH_VERSION=$version" --tag "$image" "$root/deployment"
+    ;;
+  shell|test)
+    mode=$1
+    [[ $# == 2 || ( $# == 3 && $mode == shell ) ]] || fail 'Usage: ./deploy shell PROJECT_DIR [DEDICATED_AUTH_DIR] | test PROJECT_DIR'
+    [[ -n $2 ]] || fail 'Specify an application directory.'
+    project=$(cd -- "$2" && pwd -P)
+    [[ $project != / && $project != "$HOME" && $project != "$root" && $root != "$project/"* && $project != "$root/state" && $project != "$root/state/"* && $project != *,* ]] || fail 'Mount a specific trusted application directory, not home, repository, or workbench state.'
+    [[ $(docker image inspect --format '{{.Config.User}}' "$image") == "$uid:$gid" ]] || fail 'Build the toolbox for your current non-root UID and GID.'
+    [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image") == "$version" ]] || fail 'Image version mismatch.'
+    opts=(--rm --init --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true
+      --pids-limit 256 --memory 1g --cpus 2
+      --tmpfs "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=128m"
+      --tmpfs "/home/deploy:rw,nosuid,nodev,noexec,mode=0700,uid=$uid,gid=$gid,size=256m"
+      --mount "type=bind,src=$project,dst=/workspace/project,readonly")
+    if [[ $# == 3 ]]; then
+      auth=$(cd -- "$3" && pwd -P)
+      [[ $auth != / && $auth != "$HOME" && $auth != "$HOME/.ssh" && $auth != "$HOME/.aws" && $auth != "$HOME/.docker" && $auth != "$HOME/.kube" && $auth != "$project" && $auth != "$project/"* && $project != "$auth/"* && $auth != *,* ]] || fail 'Use a separate, dedicated credential directory.'
+      [[ -f $auth/known_hosts && ! -L $auth/known_hosts ]] || fail 'A verified known_hosts file is required.'
+      opts+=(--mount "type=bind,src=$auth/known_hosts,dst=/run/deploy-auth/known_hosts,readonly")
+      if [[ -e $auth/id_deploy ]]; then
+        [[ -f $auth/id_deploy && ! -L $auth/id_deploy ]] || fail 'id_deploy must be a regular file.'
+        opts+=(--mount "type=bind,src=$auth/id_deploy,dst=/run/deploy-auth/id_deploy,readonly")
+      fi
+    fi
+    if [[ $mode == shell ]]; then
+      exec docker run -it "${opts[@]}" "$image"
+    else
+      exec docker run --network none "${opts[@]}" "$image" deploy-self-test
+    fi
+    ;;
+esac

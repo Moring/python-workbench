@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!scripts/
+!scripts/ssh-policy.conf
+!scripts/verify-image
+!scripts/deploy-release
+!scripts/self-test

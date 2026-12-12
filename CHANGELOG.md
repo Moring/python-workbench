@@ -5,14 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-hangelog
-All notable changes to this project will be documented in this file.
+## [0.2.0] — pending validation and release
 
-The format is based on Keep a Changelog,
-and this project follows Semantic Versioning.
+### Added
+- Independent CLI-only deployment toolbox for signed OCI images and remote Docker Compose.
+- Shared VERSION metadata and root deployment tasks.
 
-[0.1.0] - 2026-12-08
-Added
+### Changed
+- Rebranded as Python Workbench and separated development and deployment build contexts.
+- Preserved root development commands, Compose project identity and persistent data paths.
+- Source archive includes both toolboxes from the committed Git tree.
+
+### Security
+- Deployment uses a read-only filesystem, non-root user, no local Docker socket, strict SSH host checking and digest/signature verification. Runtime and vulnerability testing remain release gates.
+
+## [0.1.0] - 2026-12-08
+### Added
 - Native source-build, lifecycle, and verification workflows using Task and shell scripts.
 - Loopback-only browser terminal with a task list and interactive shell, and code-server.
 - Python development environment with Neovim, Tokyo Night, language servers,
@@ -31,7 +39,7 @@ Added
 - Automated build and runtime checks for browser routing, editor integration,
   Python diagnostics and debugging, project quality checks, persistence, and
   mocked AI providers. Both core and AI variants were validated on Linux amd64.
-Changed
+### Changed
 - Consolidated Docker Compose into a single prod service. The core and
   optional AI images replace the same container.
 - Made non-AI operation the default. AI support is enabled explicitly and
@@ -44,11 +52,11 @@ Changed
   and project files to host directories.
 - Updated the lifecycle and editor update workflows to retain existing
   settings and refresh bundled extensions explicitly.
-Removed
+### Removed
 - Separate dev container and duplicate runtime configuration.
 - DockMon monitoring sidecar.
 - Managed AI model-server containers and multiarchitecture image publishing.
-Fixed
+### Fixed
 - Separated Neovim plugin installation from runtime startup to avoid
   intermittent build-time initialization failures.
 - Stabilized Python language-server verification by waiting for Pyright
@@ -57,7 +65,7 @@ Fixed
   options.
 - Corrected legacy state migration to use the stopped legacy container,
   preserve original volumes, and avoid overwriting existing host state.
-Security
+### Security
 - Restricted published browser ports to host loopback and internal browser
   services to container loopback; rejected unexpected HTTP Host headers.
 - Configured non-root runtime operation with host UID/GID detection.

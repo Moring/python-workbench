@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-./scripts/host.sh up
-exec ./scripts/host.sh compose exec prod workbench nvim "${1:-}"
+./development/scripts/host.sh up
+exec ./development/scripts/host.sh compose exec prod workbench nvim "${1:-}"

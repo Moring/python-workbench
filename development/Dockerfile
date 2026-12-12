@@ -4,6 +4,11 @@ ARG CADDY_IMAGE=caddy:2
 FROM ${CADDY_IMAGE} AS caddy
 FROM ghcr.io/astral-sh/uv:latest AS uv
 FROM ${PYTHON_IMAGE} AS base
+ARG WORKBENCH_VERSION
+LABEL org.opencontainers.image.title="Python Workbench Development" \
+      org.opencontainers.image.version="${WORKBENCH_VERSION}" \
+      org.opencontainers.image.source="https://github.com/Moring/python-workbench" \
+      org.opencontainers.image.licenses="MIT"
 ARG DEV_UID=1000
 ARG DEV_GID=1000
 ARG NVIM_VERSION=latest

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $(id -u) != 0 ]]
+[[ ! -S /var/run/docker.sock && ! -S /run/docker.sock ]]
+[[ $(awk '/^CapEff:/{print $2}' /proc/self/status) == 0000000000000000 ]]
+[[ $(awk '/^NoNewPrivs:/{print $2}' /proc/self/status) == 1 ]]
+[[ ! -w /usr/local/bin && ! -w /workspace/project ]]
+[[ -w /tmp && -w "$HOME" ]]
+for tool in ssh git curl jq rsync docker skopeo cosign python3; do command -v "$tool" >/dev/null; done
+docker compose version
+cosign version
+skopeo --version
+ssh -G example.invalid 2>/dev/null | grep -Eq '^stricthostkeychecking (true|yes)$'
+if verify-image example.invalid/app:latest identity https://example.invalid; then exit 1; fi
+printf 'Deployment isolation and local tool checks passed.\n'

@@ -1,0 +1,16 @@
+# Adapt ports, health check, persistence and UID to your application.
+services:
+  app:
+    image: ${APP_IMAGE:?Set a signed digest-pinned APP_IMAGE}
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=64m']
+    restart: unless-stopped
+    ports: ['127.0.0.1:8000:8000']
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
