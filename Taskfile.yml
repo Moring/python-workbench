@@ -21,165 +21,218 @@ tasks:
       - echo 'task doctor -> task build -> task up -> task nvim. Browser terminal opens the task list. Tools include lazygit, lazydocker, Yazi, Harlequin, btop and k9s. AI is a build-time opt-in for the same prod container.'
   doctor:
     desc: Validate the native Docker engine and persistent host directories
-    cmds: [./scripts/host.sh doctor]
+    cmds: [./development/scripts/host.sh doctor]
   build:
     aliases: [compile]
     desc: Compile the non-AI image locally for the native Docker engine
-    cmds: [./scripts/host.sh build]
+    cmds: [./development/scripts/host.sh build]
   up:
     desc: Compile local source and start the selected image (AI disabled by default)
-    cmds: [./scripts/host.sh up]
+    cmds: [./development/scripts/host.sh up]
   core:up:
     desc: Compile and start the non-AI image explicitly
-    cmds: [./scripts/host.sh core:up]
+    cmds: [./development/scripts/host.sh core:up]
   ai:build:
     desc: Opt in and compile the native AI client image (no model server)
-    cmds: [./scripts/host.sh ai:build]
+    cmds: [./development/scripts/host.sh ai:build]
   ai:up:
     desc: Opt in, compile and start AI clients for external Ollama or remote APIs
-    cmds: [./scripts/host.sh ai:up]
+    cmds: [./development/scripts/host.sh ai:up]
   start:
     desc: Compile, start and enter Neovim (PROJECT=optional)
     cmds:
       - task: up
-      - ./scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"
+      - ./development/scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"
   down:
     desc: Remove stack containers while retaining host projects and state
-    cmds: [./scripts/host.sh down]
+    cmds: [./development/scripts/host.sh down]
   stop:
     desc: Stop the prod container
-    cmds: [./scripts/host.sh compose stop prod]
+    cmds: [./development/scripts/host.sh compose stop prod]
   restart:
     desc: Restart the prod container without rebuilding
-    cmds: [./scripts/host.sh compose restart prod]
+    cmds: [./development/scripts/host.sh compose restart prod]
   status:
     desc: Show containers and service states
     cmds:
-      - ./scripts/host.sh compose ps -a
-      - ./scripts/host.sh compose exec prod workbench service status
+      - ./development/scripts/host.sh compose ps -a
+      - ./development/scripts/host.sh compose exec prod workbench service status
   logs:
     desc: Follow prod service logs
-    cmds: [./scripts/host.sh compose logs -f --tail=100 prod]
+    cmds: [./development/scripts/host.sh compose logs -f --tail=100 prod]
   nvim:
     desc: Open Neovim (PROJECT=optional)
-    cmds: [./scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"]
   shell:
     desc: Open an interactive shell (PROJECT=optional)
-    cmds: [./scripts/host.sh compose exec prod workbench shell "$WB_PROJECT"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench shell "$WB_PROJECT"]
   service:start:
     desc: Start SERVICE=terminal|code|caddy|all
-    cmds: [./scripts/host.sh compose exec prod workbench service start "$WB_SERVICE"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench service start "$WB_SERVICE"]
   service:stop:
     desc: Stop SERVICE=terminal|code|caddy|all
-    cmds: [./scripts/host.sh compose exec prod workbench service stop "$WB_SERVICE"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench service stop "$WB_SERVICE"]
   service:restart:
     desc: Restart SERVICE=terminal|code|caddy|all
-    cmds: [./scripts/host.sh compose exec prod workbench service restart "$WB_SERVICE"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench service restart "$WB_SERVICE"]
   update:
     desc: Recompile native source and current tools; keep saved configs and projects
     cmds:
-      - ./scripts/host.sh update
+      - ./development/scripts/host.sh update
       - task: update:tools
       - task: editor:update
       - task: test
   update:tools:
     desc: Check all installed tool versions
     cmds:
-      - ./scripts/host.sh compose exec prod k9s version
-      - ./scripts/host.sh compose exec prod lazydocker --version
-      - ./scripts/host.sh compose exec prod lazygit --version
-      - ./scripts/host.sh compose exec prod btop --version
-      - ./scripts/host.sh compose exec prod harlequin --version
-      - ./scripts/host.sh compose exec prod yazi --version
+      - ./development/scripts/host.sh compose exec prod k9s version
+      - ./development/scripts/host.sh compose exec prod lazydocker --version
+      - ./development/scripts/host.sh compose exec prod lazygit --version
+      - ./development/scripts/host.sh compose exec prod btop --version
+      - ./development/scripts/host.sh compose exec prod harlequin --version
+      - ./development/scripts/host.sh compose exec prod yazi --version
   state:migrate:
     desc: Copy legacy saved settings to an empty host state directory; keep originals
-    cmds: [./scripts/host.sh state:migrate]
+    cmds: [./development/scripts/host.sh state:migrate]
   state:backup:
     desc: Archive persistent workbench settings and state to ignored backups/
-    cmds: [./scripts/host.sh state:backup]
+    cmds: [./development/scripts/host.sh state:backup]
   state:reset:
     desc: Move editable configs to a backup and reseed them (CONFIRM=reset)
     env:
       WB_CONFIRM: '{{.CONFIRM | default ""}}'
-    cmds: [./scripts/host.sh state:reset]
+    cmds: [./development/scripts/host.sh state:reset]
   project:new:
     desc: Create and sync a Python project (NAME=my-api)
     requires: {vars: [NAME]}
-    cmds: [./scripts/host.sh compose exec prod workbench new "$WB_NAME"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench new "$WB_NAME"]
   project:check:
     desc: Run locked project lint, format, type and test checks (PROJECT=my-api)
     requires: {vars: [PROJECT]}
-    cmds: [./scripts/host.sh compose exec prod workbench check "$WB_PROJECT"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench check "$WB_PROJECT"]
   model:presets:
     desc: Show optional external Ollama model presets (RAM=8|16|32|64)
-    cmds: [./scripts/host.sh compose exec prod workbench model presets]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model presets]
   model:pull:
     desc: Pull a model on external Ollama after AI opt-in (RAM=8|16|32|64, optional MODEL=tag)
-    cmds: [./scripts/host.sh compose exec prod workbench model pull --ram "$WB_RAM" --model "$WB_MODEL"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model pull --ram "$WB_RAM" --model "$WB_MODEL"]
   model:select:
     desc: Select a model on the opted-in provider
-    cmds: [./scripts/host.sh compose exec prod workbench model select --ram "$WB_RAM" --model "$WB_MODEL"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model select --ram "$WB_RAM" --model "$WB_MODEL"]
   model:list:
     desc: List models from the opted-in provider
-    cmds: [./scripts/host.sh compose exec prod workbench model list]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model list]
   model:chat:
     desc: Send PROMPT using the opted-in provider
     env:
       WB_PROMPT: '{{.PROMPT | default "Write a Python hello world function."}}'
-    cmds: [./scripts/host.sh compose exec prod workbench model chat --prompt "$WB_PROMPT"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model chat --prompt "$WB_PROMPT"]
   model:test:
     desc: Test the opted-in external provider
-    cmds: [./scripts/host.sh compose exec prod workbench model test]
+    cmds: [./development/scripts/host.sh compose exec prod workbench model test]
   kube:import:
     desc: Copy a portable kubeconfig to persistent workbench state (CONFIG=/path/to/config)
     requires: {vars: [CONFIG]}
-    cmds: [./scripts/host.sh kube:import]
+    cmds: [./development/scripts/host.sh kube:import]
   test:
     desc: Run native configuration, editor, debugger, project and browser checks
-    cmds: [./scripts/host.sh test]
+    cmds: [./development/scripts/host.sh test]
   test:persistence:
     desc: Recreate prod and verify project files and saved configurations survive
-    cmds: [./scripts/host.sh test:persistence]
+    cmds: [./development/scripts/host.sh test:persistence]
   prod:build:
     desc: Compile the native toolbox runtime from local source
-    cmds: [./scripts/host.sh prod:build]
+    cmds: [./development/scripts/host.sh prod:build]
   prod:up:
     desc: Compile and start the same prod toolbox runtime
-    cmds: [./scripts/host.sh prod:up]
+    cmds: [./development/scripts/host.sh prod:up]
   prod:nvim:
     desc: Open Neovim in the prod toolbox
-    cmds: [./scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"]
+    cmds: [./development/scripts/host.sh compose exec prod workbench nvim "$WB_PROJECT"]
   versions:
     desc: Show resolved release tags, checksums and Python/Node package versions
     cmds:
-      - ./scripts/host.sh compose exec prod cat /opt/workbench/releases.jsonl /opt/workbench/python-tools.lock /opt/workbench/node-tools.lock
-      - ./scripts/host.sh compose exec prod python --version
-      - ./scripts/host.sh compose exec prod node --version
-      - ./scripts/host.sh compose exec prod nvim --version
+      - ./development/scripts/host.sh compose exec prod cat /opt/workbench/releases.jsonl /opt/workbench/python-tools.lock /opt/workbench/node-tools.lock
+      - ./development/scripts/host.sh compose exec prod python --version
+      - ./development/scripts/host.sh compose exec prod node --version
+      - ./development/scripts/host.sh compose exec prod nvim --version
   tools:versions:
     cmds: [{task: update:tools}]
     desc: Show installed tools
   tools:k9s:
     desc: Launch k9s using persistent kubeconfig
-    cmds: [./scripts/host.sh compose exec prod k9s]
+    cmds: [./development/scripts/host.sh compose exec prod k9s]
   editor:update:
     desc: Update persistent plugins and bundled Python/TOML extensions
-    cmds: [./scripts/host.sh compose exec prod task editor:update]
+    cmds: [./development/scripts/host.sh compose exec prod task editor:update]
   tools:lazy-docker:
     desc: Launch LazyDocker against the local Docker socket
-    cmds: [./scripts/host.sh compose exec prod lazydocker]
+    cmds: [./development/scripts/host.sh compose exec prod lazydocker]
   tools:lazy-git:
     desc: Launch LazyGit
-    cmds: [./scripts/host.sh compose exec prod lazygit]
+    cmds: [./development/scripts/host.sh compose exec prod lazygit]
   tools:btop:
     desc: Launch the resource monitor
-    cmds: [./scripts/host.sh compose exec prod btop]
+    cmds: [./development/scripts/host.sh compose exec prod btop]
   tools:yazi:
     desc: Launch the file manager
-    cmds: [./scripts/host.sh compose exec prod yazi]
+    cmds: [./development/scripts/host.sh compose exec prod yazi]
   tools:harlequin:
     desc: Launch the SQL IDE
-    cmds: [./scripts/host.sh compose exec prod harlequin]
+    cmds: [./development/scripts/host.sh compose exec prod harlequin]
   source:package:
     desc: Package source only, excluding state, secrets, context and built images
     cmds: [./scripts/package-source.sh]
+
+  dev:build:
+    desc: Build development image
+    cmds: [{task: build}]
+  dev:up:
+    desc: Start development workbench
+    cmds: [{task: up}]
+  dev:shell:
+    desc: Enter development shell
+    cmds: [{task: shell}]
+  dev:test:
+    desc: Test development workbench
+    cmds: [{task: test}]
+  deploy:build:
+    desc: Build deployment image (BASE_IMAGE=reviewed Debian digest)
+    env:
+      WB_BASE: '{{.BASE_IMAGE | default ""}}'
+    cmds: ['./deploy build "$WB_BASE"']
+  deploy:shell:
+    desc: Open deployment shell (PROJECT_DIR, optional AUTH_DIR)
+    env:
+      WB_DEPLOY_PROJECT: '{{.PROJECT_DIR | default ""}}'
+      WB_DEPLOY_AUTH: '{{.AUTH_DIR | default ""}}'
+    cmds:
+      - 'if [ -n "$WB_DEPLOY_AUTH" ]; then ./deploy shell "$WB_DEPLOY_PROJECT" "$WB_DEPLOY_AUTH"; else ./deploy shell "$WB_DEPLOY_PROJECT"; fi'
+  deploy:test:
+    desc: Verify deployment isolation (PROJECT_DIR)
+    env:
+      WB_DEPLOY_PROJECT: '{{.PROJECT_DIR | default ""}}'
+    cmds: ['./deploy test "$WB_DEPLOY_PROJECT"']
+  deploy:static:
+    desc: Run offline deployment tests
+    cmds: [bash deployment/tests/static.sh]
+  test:all:
+    desc: Run both toolboxes' tests
+    cmds:
+      - task: test
+      - task: deploy:static
+      - task: deploy:test
+  version:
+    desc: Display shared workbench version
+    cmds: [cat VERSION]
+
+  security:upstream:
+    desc: Check pinned upstream releases for updates
+    cmds: [python3 security/check-upstream.py]
+  security:scan:
+    desc: Scan a local built image using Trivy, Syft and Grype (IMAGE required)
+    requires: {vars: [IMAGE]}
+    env:
+      WB_SCAN_IMAGE: '{{.IMAGE}}'
+    cmds:
+      - 'bash security/scan-image.sh "$WB_SCAN_IMAGE" dist/security'

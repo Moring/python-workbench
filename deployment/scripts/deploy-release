@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+if [[ $# != 5 ]]; then
+  echo 'Usage: deploy-release SSH_CONTEXT PROJECT_NAME COMPOSE_FILE EXACT_CERT_ID OIDC_ISSUER' >&2
+  exit 2
+fi
+context=$1; project=$2; file=$3; identity=$4; issuer=$5
+[[ $context =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ && $context != default ]] || { echo 'Explicit named SSH context required' >&2; exit 2; }
+[[ $project =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo 'Invalid Compose project name' >&2; exit 2; }
+[[ -f $file ]] || { echo 'Compose file does not exist' >&2; exit 2; }
+endpoint=$(docker context inspect "$context" --format '{{.Endpoints.docker.Host}}')
+[[ $endpoint == ssh://* ]] || { echo 'Only an SSH Docker endpoint is accepted' >&2; exit 2; }
+compose=(docker --context "$context" compose --env-file /dev/null --project-name "$project" -f "$file")
+resolved=$(mktemp)
+trap 'rm -f -- "$resolved"' EXIT
+"${compose[@]}" config --format json > "$resolved"
+jq -e '
+  ((.volumes // {}) | all(.[]; ((.driver_opts // {}) | length == 0))) and
+  (.services | length > 0 and all(.[];
+    (.build == null) and (.image | type == "string") and
+    (.privileged != true) and (.use_api_socket != true) and
+    (.network_mode != "host") and (.pid != "host") and (.ipc != "host") and
+    ((.cap_add // []) | length == 0) and
+    ((.devices // []) | length == 0) and
+    ((.volumes // []) | all(.[]; .type != "bind"))))' "$resolved" >/dev/null || {
+  echo 'Unsafe or unsupported Compose model.' >&2; exit 2;
+}
+images=$(jq -r '.services[].image' "$resolved" | sort -u)
+while IFS= read -r image; do
+  verify-image "$image" "$identity" "$issuer" >/dev/null
+done <<< "$images"
+"${compose[@]}" config --format json | cmp -s "$resolved" - || { echo 'Compose configuration changed during verification' >&2; exit 2; }
+printf 'Verified release images. Applying project %s on %s.\n' "$project" "$context"
+"${compose[@]}" up -d --no-build --pull always --wait --wait-timeout 120
+"${compose[@]}" ps

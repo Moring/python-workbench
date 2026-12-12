@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 3 ]]; then
+  echo 'Usage: verify-image registry/repo@sha256:DIGEST EXACT_CERT_ID OIDC_ISSUER' >&2
+  exit 2
+fi
+image=$1
+[[ $image =~ ^[a-z0-9][a-z0-9._:/-]*@sha256:[a-f0-9]{64}$ ]] || { echo 'A digest-pinned image reference is required' >&2; exit 2; }
+[[ -n $2 && -n $3 && $3 == https://* ]] || { echo 'Exact identity and HTTPS OIDC issuer required' >&2; exit 2; }
+exec cosign verify --certificate-identity "$2" --certificate-oidc-issuer "$3" "$image"

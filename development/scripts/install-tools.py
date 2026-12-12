@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import platform
+import re
 import shutil
 import sys
 import tarfile
@@ -18,6 +19,10 @@ def install(repo: str, version: str) -> None:
     arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(machine)
     if arch is None:
         raise SystemExit(f"Unsupported architecture: {machine}; use amd64 or arm64")
+    lock = json.loads(Path("/opt/workbench/tools.lock.json").read_text())[repo]
+    locked = version == "locked" or version == lock["tag"]
+    if locked:
+        version = lock["tag"]
     endpoint = "latest" if version == "latest" else f"tags/{version}"
     request = urllib.request.Request(
         f"https://api.github.com/repos/{repo}/releases/{endpoint}",
@@ -47,8 +52,18 @@ def install(repo: str, version: str) -> None:
                 shutil.copyfileobj(source, target)
         with archive.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
-        expected = asset.get("digest")
-        if expected and expected != f"sha256:{digest}":
+        expected = "sha256:" + lock[arch] if locked and arch in lock else asset.get("digest")
+        if not expected and repo == "tsl0922/ttyd":
+            sums = next((a for a in release["assets"] if a["name"] == "SHA256SUMS"), None)
+            if not sums:
+                raise SystemExit("Missing upstream ttyd checksums")
+            with urllib.request.urlopen(sums["browser_download_url"], timeout=60) as source:
+                for line in source.read().decode("utf-8").splitlines():
+                    fields = line.split()
+                    if len(fields) == 2 and fields[1].lstrip("*") == asset["name"] and re.fullmatch(r"[a-fA-F0-9]{64}", fields[0]):
+                        expected = "sha256:" + fields[0].lower()
+                        break
+        if not expected or expected != f"sha256:{digest}":
             raise SystemExit(f"Checksum mismatch for {asset['name']}")
         if repo == "tsl0922/ttyd":
             binary = Path("/usr/local/bin/ttyd")
