@@ -225,3 +225,14 @@ tasks:
   version:
     desc: Display shared workbench version
     cmds: [cat VERSION]
+
+  security:upstream:
+    desc: Check pinned upstream releases for updates
+    cmds: [python3 security/check-upstream.py]
+  security:scan:
+    desc: Scan a local built image using Trivy, Syft and Grype (IMAGE required)
+    requires: {vars: [IMAGE]}
+    env:
+      WB_SCAN_IMAGE: '{{.IMAGE}}'
+    cmds:
+      - 'bash security/scan-image.sh "$WB_SCAN_IMAGE" dist/security'

@@ -287,7 +287,7 @@ backups, `.git`, private context and container images. Recipients unpack it and
 run the native build commands. Upstream binaries are downloaded during their
 build for that native CPU; nothing is cross-compiled or published to a registry.
 
-Builds resolve current stable tool releases by default and record tags/checksums
+Builds use reviewed native binary versions in `development/tools.lock.json` by default and resolve current Python/npm packages and record tags/checksums
 and Python/Node tool versions under `/opt/workbench`. For reproducible releases,
 pin base image digests and release versions in `.env`, retain resolved manifests,
 and retain the locally tested image. The prod image contains copied tool/config
@@ -315,3 +315,5 @@ Host headers and browser task-list interaction. The AI image additionally exerci
 both CLI and Neovim chat against mocked Ollama and remote API servers. The separate
 persistence test recreates the one container and checks project files, editor/shell/
 tmux/code-server settings and extension state.
+
+See [vulnerability management](../security/README.md) for daily development scans, including the AI variant, and upstream release drift.

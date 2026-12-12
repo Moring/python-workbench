@@ -11,9 +11,9 @@ LABEL org.opencontainers.image.title="Python Workbench Development" \
       org.opencontainers.image.licenses="MIT"
 ARG DEV_UID=1000
 ARG DEV_GID=1000
-ARG NVIM_VERSION=latest
-ARG CODE_SERVER_VERSION=latest
-ARG K9S_VERSION=latest
+ARG NVIM_VERSION=locked
+ARG CODE_SERVER_VERSION=locked
+ARG K9S_VERSION=locked
 ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 LC_ALL=C.UTF-8 TERM=xterm-256color \
@@ -29,7 +29,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     AI_PROVIDER=ollama OLLAMA_URL= OLLAMA_NUM_THREADS=4
 RUN case "$(uname -m):$TARGETARCH" in x86_64:amd64|aarch64:arm64) ;; *) echo 'Base image does not match the native target architecture' >&2; exit 2 ;; esac \
-    && apt-get update && apt-get install -y --no-install-recommends \
+    && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     bash bash-completion ca-certificates curl wget git openssh-client \
     build-essential cmake ninja-build pkg-config gdb strace lsof procps \
     iproute2 iputils-ping dnsutils netcat-openbsd socat sqlite3 libsqlite3-dev \
@@ -43,15 +43,16 @@ RUN case "$(uname -m):$TARGETARCH" in x86_64:amd64|aarch64:arm64) ;; *) echo 'Ba
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=uv /uv /uvx /usr/local/bin/
 COPY scripts/install-tools.py /tmp/install-tools.py
+COPY tools.lock.json /opt/workbench/tools.lock.json
 RUN python /tmp/install-tools.py neovim/neovim "$NVIM_VERSION" \
     && python /tmp/install-tools.py coder/code-server "$CODE_SERVER_VERSION" \
-    && python /tmp/install-tools.py go-task/task latest \
-    && python /tmp/install-tools.py tree-sitter/tree-sitter latest \
-    && python /tmp/install-tools.py tsl0922/ttyd latest \
+    && python /tmp/install-tools.py go-task/task locked \
+    && python /tmp/install-tools.py tree-sitter/tree-sitter locked \
+    && python /tmp/install-tools.py tsl0922/ttyd locked \
     && python /tmp/install-tools.py derailed/k9s "$K9S_VERSION" \
-    && python /tmp/install-tools.py jesseduffield/lazydocker latest \
-    && python /tmp/install-tools.py jesseduffield/lazygit latest \
-    && python /tmp/install-tools.py sxyazi/yazi latest \
+    && python /tmp/install-tools.py jesseduffield/lazydocker locked \
+    && python /tmp/install-tools.py jesseduffield/lazygit locked \
+    && python /tmp/install-tools.py sxyazi/yazi locked \
     && ln -s /opt/code-server/lib/node /usr/local/bin/node
 COPY requirements-tools.txt /opt/workbench/requirements-tools.txt
 RUN uv venv /opt/tools \
@@ -60,6 +61,7 @@ RUN uv venv /opt/tools \
        yaml-language-server typescript typescript-language-server prettier \
     && uv pip freeze --python /opt/tools/bin/python > /opt/workbench/python-tools.lock \
     && npm list -g --depth=0 > /opt/workbench/node-tools.lock \
+    && dpkg-query -W > /opt/workbench/os-packages.tsv \
     && npm cache clean --force
 COPY config /opt/workbench/config
 COPY nvim /opt/workbench/defaults/nvim

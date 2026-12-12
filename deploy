@@ -18,7 +18,7 @@ local_endpoint=$(docker context inspect "$local_context" --format '{{.Endpoints.
 case $1 in
   build)
     [[ $# == 2 ]] || fail 'Usage: ./deploy build debian:trixie-slim@sha256:DIGEST'
-    [[ $2 =~ ^(docker\.io/library/)?debian:trixie-slim@sha256:[a-f0-9]{64}$ ]] || fail 'Provide a reviewed official Debian base digest.'
+    [[ $2 =~ ^((docker\.io/library/)?debian:trixie-slim|dhi\.io/debian-base:trixie-dev)@sha256:[a-f0-9]{64}$ ]] || fail 'Provide a reviewed Debian or Docker Hardened Debian base digest.'
     docker build --pull --no-cache --build-arg "BASE_IMAGE=$2" \
       --build-arg "DEPLOY_UID=$uid" --build-arg "DEPLOY_GID=$gid" \
       --build-arg "WORKBENCH_VERSION=$version" --tag "$image" "$root/deployment"

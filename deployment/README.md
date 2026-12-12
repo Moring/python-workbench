@@ -38,3 +38,5 @@ No local Docker socket, browser services, AI, privileged runtime, host namespace
 Debian signed package repositories are used instead of arbitrary binary downloads; the package inventory is recorded under /opt/deploy/packages.tsv. Review and pin package snapshots/versions in addition to the base digest before a reproducible production release.
 
 Before releasing: build and runtime-test on native amd64 and arm64; scan both images; generate SBOM and provenance; verify registry access, real signatures, unknown-host rejection, staging deployment and rollback. Test failure cases for wrong signers, mutable tags and unsafe Compose configuration. Kubernetes, Helm, OpenTofu, Ansible and cloud CLI profiles are future work. No production-readiness claim is made for this unvalidated initial version.
+
+See [vulnerability management](../security/README.md) for Cosign 3.1.6, the optional hardened base candidate and mandatory scan gates.

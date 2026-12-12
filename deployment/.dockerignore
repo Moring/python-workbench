@@ -5,3 +5,5 @@
 !scripts/verify-image
 !scripts/deploy-release
 !scripts/self-test
+
+!cosign.lock.json

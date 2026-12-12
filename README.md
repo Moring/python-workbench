@@ -48,3 +48,5 @@ Root .env, projects, state, backups and Compose project/service names remain unc
 `task source:package` archives committed source from a Git checkout. `task deploy:static` runs offline tests. `task test:all PROJECT_DIR=./projects/my-api` requires the running development container and a built deployment image. No production operation is automatic.
 
 See [security policy](SECURITY.md), [changelog](CHANGELOG.md) and [MIT license](LICENSE.md).
+
+Both workbenches share a daily security pipeline. See [vulnerability management](security/README.md) and `task security:upstream` / `task security:scan IMAGE=...`.

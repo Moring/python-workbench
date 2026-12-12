@@ -17,6 +17,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Source archive includes both toolboxes from the committed Git tree.
 
 ### Security
+- Upgrade signed OS packages on both image builds; pin upstream development tool releases and use Cosign 3.1.6 instead of vulnerable Debian 2.5.0-2.
+- Add daily native security CI for development core, AI and deployment with two scanners, SBOMs and a high/critical release gate; track upstream release drift.
 - Deployment uses a read-only filesystem, non-root user, no local Docker socket, strict SSH host checking and digest/signature verification. Runtime and vulnerability testing remain release gates.
 
 ## [0.1.0] - 2026-12-08

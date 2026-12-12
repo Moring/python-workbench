@@ -1,0 +1,72 @@
+name: Container security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${ github.ref }
+  cancel-in-progress: true
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 security/check-upstream.py
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        variant: [dev-core, dev-ai, deploy]
+    runs-on: ${ matrix.runner }
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified scanner binaries
+        run: |
+          python3 security/install-scanners.py "$RUNNER_TEMP/scanners"
+          echo "$RUNNER_TEMP/scanners" >> "$GITHUB_PATH"
+      - name: Build fresh image
+        env:
+          VARIANT: ${ matrix.variant }
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          if [[ "$VARIANT" == deploy ]]; then
+            bash deployment/tests/static.sh
+            docker pull debian:trixie-slim
+            base=$(docker image inspect --format '{{index .RepoDigests 0}}' debian:trixie-slim)
+            docker build --pull --no-cache --build-arg BASE_IMAGE="$base" \
+              --build-arg WORKBENCH_VERSION="$version" \
+              --build-arg DEPLOY_UID="$(id -u)" --build-arg DEPLOY_GID="$(id -g)" \
+              -t "python-workbench-deploy:$version" deployment
+            mkdir -p "$RUNNER_TEMP/probe-project"
+            ./deploy test "$RUNNER_TEMP/probe-project"
+            echo "SCAN_IMAGE=python-workbench-deploy:$version" >> "$GITHUB_ENV"
+          else
+            ai=false
+            if [[ "$VARIANT" == dev-ai ]]; then ai=true; fi
+            docker build --pull --no-cache --target prod \
+              --build-arg WORKBENCH_VERSION="$version" --build-arg ENABLE_AI="$ai" \
+              -t "python-workbench-$VARIANT:$version" development
+            echo "SCAN_IMAGE=python-workbench-$VARIANT:$version" >> "$GITHUB_ENV"
+          fi
+      - name: Generate SBOM and enforce vulnerability policy
+        run: bash security/scan-image.sh "$SCAN_IMAGE" security-reports
+      - name: Retain reports, including failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-${ matrix.variant }-${ matrix.runner }
+          path: security-reports/
+          if-no-files-found: warn
+          retention-days: 30

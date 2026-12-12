@@ -93,9 +93,9 @@ case "$operation" in
     echo "Persistent state: $STATE_ROOT/workbench"
     echo "Container user: $DEV_UID:$DEV_GID; Compose service: prod (one container)"
     ;;
-  build|prod:build|ai:build) compose build --pull prod ;;
+  build|prod:build|ai:build) compose build --pull --no-cache prod ;;
   up|prod:up|core:up|ai:up)
-    compose build prod
+    compose build --pull prod
     migrate_state
     compose up -d --wait --no-build --remove-orphans prod
     ;;

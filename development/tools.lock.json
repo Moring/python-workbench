@@ -1,0 +1,46 @@
+{
+  "neovim/neovim": {
+    "tag": "v0.13.0",
+    "amd64": "c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0",
+    "arm64": "2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8"
+  },
+  "coder/code-server": {
+    "tag": "v4.150.0",
+    "amd64": "d3f85e164e984c41c763fe15583a3c12644849fa353f10a04c48e96a5a4ff210",
+    "arm64": "be3c30e6e4269081324c52347035f1cb50a9f2f7ff22ede7fe5a20a9a8894b59"
+  },
+  "go-task/task": {
+    "tag": "v3.55.0",
+    "amd64": "82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03",
+    "arm64": "6dadcfe592c04b1ac4cbb3175cf4388a61e01359ce699164a2ddf441a50d36db"
+  },
+  "tree-sitter/tree-sitter": {
+    "tag": "v0.27.2",
+    "amd64": "7ed56d152c52437397b9fcaa43cf341f49933cecc1ca291843f0d347c6e2cb3a",
+    "arm64": "34fcc5c4fa7bdd2058a2a45a03b6eb9a49b03a93b6d52ec750f99b1516d98d33"
+  },
+  "tsl0922/ttyd": {
+    "tag": "1.7.7",
+    "checksum_asset": "SHA256SUMS"
+  },
+  "derailed/k9s": {
+    "tag": "v0.60.0",
+    "amd64": "5a85507b091a02d5891c90c2265d94f3ceb87b37bd9104f463fb919e7d71c53d",
+    "arm64": "02f77292730706f30448a7ed30024558505b889a8d04d0a33fbb89ee9a1d3acc"
+  },
+  "jesseduffield/lazydocker": {
+    "tag": "v0.25.2",
+    "amd64": "0d9dbfc26068b218e7ed84b104748cadc6e3cf733c0afd35465306fb39b9523c",
+    "arm64": "005c38b685aaa557e7d646d83a3dadb5024340eeed8c6a2e1949eee6f530de23"
+  },
+  "jesseduffield/lazygit": {
+    "tag": "v0.68.0",
+    "amd64": "a6d8b2b1e193f5a51cd69d7f33009d38842e57740a38099deb0a2865cd7c58a4",
+    "arm64": "13b33efd07da18bb72728c794aafbcd5a5f6dd21ad427a235e4edf161660ccce"
+  },
+  "sxyazi/yazi": {
+    "tag": "v26.9.1",
+    "amd64": "9b9c39decccf8cb0ff53a7d637d38f8a79d93bbd0099f4ea9c619ef6bb392f5d",
+    "arm64": "dd569daecaae914185f295634109295ccd25c1b42b02eb89a74f651970024f2e"
+  }
+}

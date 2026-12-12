@@ -6,9 +6,9 @@ x-build: &build
     WORKBENCH_VERSION: ${WORKBENCH_VERSION:?Use ./dev or task commands}
     PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3-slim-trixie}
     CADDY_IMAGE: ${CADDY_IMAGE:-caddy:2}
-    NVIM_VERSION: ${NVIM_VERSION:-latest}
-    CODE_SERVER_VERSION: ${CODE_SERVER_VERSION:-latest}
-    K9S_VERSION: ${K9S_VERSION:-latest}
+    NVIM_VERSION: ${NVIM_VERSION:-locked}
+    CODE_SERVER_VERSION: ${CODE_SERVER_VERSION:-locked}
+    K9S_VERSION: ${K9S_VERSION:-locked}
     ENABLE_AI: ${AI_ENABLED:-false}
     DEV_UID: ${DEV_UID:-1000}
     DEV_GID: ${DEV_GID:-1000}
